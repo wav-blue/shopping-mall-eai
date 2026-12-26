@@ -1,9 +1,7 @@
 package io.github.wav_blue.eai.order;
 
 import java.io.IOException;
-import java.util.List;
 
-import io.github.wav_blue.eai.order.parser.OrderLine;
 import io.github.wav_blue.eai.order.parser.OrderXmlParser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -19,9 +17,10 @@ import org.springframework.web.multipart.MultipartFile;
 public class OrderController {
 
 	private final OrderXmlParser orderXmlParser;
+	private final OrderService orderService;
 
 	@PostMapping(path = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	public List<OrderLine> upload(@RequestPart("file") MultipartFile file) throws IOException {
-		return orderXmlParser.parse(file.getBytes());
+	public void upload(@RequestPart("file") MultipartFile file) throws IOException {
+		orderService.save(orderXmlParser.parse(file.getBytes()));
 	}
 }
