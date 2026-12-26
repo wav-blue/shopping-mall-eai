@@ -12,6 +12,6 @@ public record Order(
 		String address,
 		String itemName,
 		String price,
-		String status
+		OrderStatus status
 ) {
 }
