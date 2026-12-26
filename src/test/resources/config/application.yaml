@@ -1,0 +1,10 @@
+# 테스트용 값. main의 application.yaml 중 여기에 적은 항목만 덮어쓴다.
+spring:
+  datasource:
+    # 테스트는 DB에 접속하지 않으므로 형식만 맞춘 값이다.
+    url: jdbc:oracle:thin:@//localhost:1521/TEST
+    username: test
+    password: test
+
+eai:
+  applicant-key: TEST_KEY
