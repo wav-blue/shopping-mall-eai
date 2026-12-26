@@ -36,3 +36,28 @@
 - Spring Boot 4.2.1 (JDBC, RestClient)
 - Oracle Database
 - Gradle
+
+## 프로젝트 규칙
+
+### 주문 상태 종류
+
+| 코드 | 설명 |
+| --- | --- |
+| ORDER_SAVED | 주문 저장 완료 |
+| ORDER_CONNECTION_FAILED | 주문 저장 중 데이터 연결 실패 |
+| ORDER_INVALID_DATA | 주문 데이터가 유효하지 않음(FK 불일치, 필수값 누락 등) |
+| SHIPMENT_SAVED | 운송 등록 완료 |
+| SHIPMENT_CONNECTION_FAILED | 운송 등록 중 데이터 연결 실패 |
+| SHIPMENT_INVALID_DATA | 운송 데이터가 유효하지 않음(FK 불일치, 필수값 누락 등) |
+| COMPLETED | 전체 완료(FTP 업로드 완료) |
+| FTP_CONNECTION_FAILED | FTP 서버 연결 실패 |
+| FTP_UPLOAD_FAILED | FTP 파일 업로드 실패(파일명 오류 등) |
+
+### 실패 시 다음 단계 진행 여부
+
+| 실패한 단계 | 다음 단계 진행 |
+| --- | --- |
+| 주문 저장 | 진행하지 않음 |
+| 운송 등록 | 진행 |
+
+운송 등록에 실패한 주문은 FTP 업로드에 성공해도 운송 실패 상태를 유지합니다.
