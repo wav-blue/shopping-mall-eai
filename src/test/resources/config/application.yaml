@@ -9,8 +9,13 @@ spring:
 eai:
   applicant-key: TEST_KEY
   applicant-name: TEST_NAME
-  file:
-    output-dir: build/test-output
+  ftp:
+    # 테스트는 이 서버에 접속하지 않으므로 형식만 맞춘 값이다.
+    host: localhost
+    port: 21
+    username: test
+    password: test
+    path: test
   shipment:
     # 테스트 중에 배치가 실행되어 DB에 접속하지 않도록 1년에 한 번으로 둔다.
     batch-cron: "0 0 0 1 1 *"
