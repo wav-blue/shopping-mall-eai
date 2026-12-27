@@ -10,6 +10,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("eai")
 public record EaiProperties(
-		@NotBlank String applicantKey
+		@NotBlank String applicantKey,
+		@NotBlank String applicantName
 ) {
 }

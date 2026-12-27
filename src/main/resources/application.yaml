@@ -2,7 +2,8 @@ spring:
   application:
     name: shopping-mall-eai
   config:
-    import: optional:file:.env[.properties]
+    # .properties는 기본적으로 ISO-8859-1로 읽으므로 한글이 깨지지 않도록 인코딩을 지정한다.
+    import: optional:file:.env[.properties][encoding=utf-8]
   datasource:
     # .env 또는 환경 변수로 지정한다.
     url: ${DB_URL}
@@ -12,6 +13,10 @@ spring:
 eai:
   # .env 또는 환경 변수로 지정한다. 값이 없으면 기동에 실패한다.
   applicant-key: ${APPLICANT_KEY:}
+  applicant-name: ${APPLICANT_NAME:}
+  file:
+    # CSV를 저장할 폴더
+    output-dir: ${FILE_OUTPUT_DIR:}
   shipment:
     # 운송 등록 배치 주기(초 분 시 일 월 요일). 예: 10초마다 "*/10 * * * * *", 1분마다 "0 * * * * *"
     batch-cron: "*/30 * * * * *"

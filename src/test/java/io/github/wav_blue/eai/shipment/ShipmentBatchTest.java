@@ -26,7 +26,7 @@ class ShipmentBatchTest {
 	private final ShipmentRepository shipmentRepository = mock();
 	private final ShipmentService service = mock();
 	private final ShipmentBatch batch = new ShipmentBatch(orderRepository, shipmentRepository, service,
-			new SequentialIdGenerator(), new EaiProperties("KEY"));
+			new SequentialIdGenerator(), new EaiProperties("KEY", "NAME"));
 
 	@Test
 	void 마지막_ID_다음부터_발급해_등록한다() {

@@ -26,16 +26,17 @@ class OrderServiceTest {
 
 	private final OrderRepository repository = mock();
 	private final OrderService service = new OrderService(new SequentialIdGenerator(), repository,
-			new EaiProperties("KEY"));
+			new EaiProperties("KEY", "NAME"));
 
 	@Test
 	void 값이_모두_있는_주문만_ID를_발급해_저장한다() {
 		when(repository.findLastOrderId("KEY")).thenReturn("A010");
 
-		service.save(List.of(NO_HEADER, VALID));
+		List<Order> saved = service.save(List.of(NO_HEADER, VALID));
 
-		verify(repository).saveAll(List.of(
-				new Order("A011", "KEY", "U1", "I1", "홍길동", "서울", "우산", "100", OrderStatus.ORDER_SAVED)));
+		assertThat(saved).containsExactly(
+				new Order("A011", "KEY", "U1", "I1", "홍길동", "서울", "우산", "100", OrderStatus.ORDER_SAVED));
+		verify(repository).saveAll(saved);
 	}
 
 	@Test

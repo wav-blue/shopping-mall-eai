@@ -26,9 +26,12 @@ public class OrderService {
 	private final OrderRepository repository;
 	private final EaiProperties properties;
 
-	/** 값이 모두 있는 주문만 저장한다. 저장 중 오류가 나면 전부 롤백한다. */
+	/**
+	 * 값이 모두 있는 주문만 저장한다. 저장 중 오류가 나면 전부 롤백한다.
+	 * @return 저장한 주문
+	 */
 	@Transactional
-	public void save(List<OrderLine> lines) {
+	public List<Order> save(List<OrderLine> lines) {
 		List<OrderLine> valid = lines.stream().filter(this::isComplete).toList();
 		if (valid.isEmpty()) {
 			throw new EaiException(ErrorCode.NO_VALID_ORDER);
@@ -41,6 +44,7 @@ public class OrderService {
 		}
 		repository.saveAll(orders);
 		log.info("주문 {}건 저장, {}건 제외", orders.size(), lines.size() - orders.size());
+		return orders;
 	}
 
 	private boolean isComplete(OrderLine line) {
