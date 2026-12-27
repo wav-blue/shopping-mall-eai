@@ -7,9 +7,11 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -17,6 +19,7 @@ import javax.xml.parsers.ParserConfigurationException;
 
 import io.github.wav_blue.eai.exception.EaiException;
 import io.github.wav_blue.eai.exception.ErrorCode;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -28,6 +31,7 @@ import org.xml.sax.helpers.DefaultHandler;
  * 루트 태그 없이 HEADER(주문자)와 ITEM(상품)이 나열된 형식.
  * ITEM의 주문자는 위치가 아니라 USER_ID가 같은 HEADER로 찾는다.
  */
+@Slf4j
 @Component
 public class FlatOrderXmlParser implements OrderXmlParser {
 
@@ -38,7 +42,7 @@ public class FlatOrderXmlParser implements OrderXmlParser {
 
 	@Override
 	public List<OrderLine> parse(byte[] xml) {
-		Map<String, Header> headers = new HashMap<>();
+		Map<String, Header> headers = new LinkedHashMap<>();
 		List<Element> items = new ArrayList<>();
 
 		for (Element element : children(readRoot(decode(xml)))) {
@@ -48,7 +52,16 @@ public class FlatOrderXmlParser implements OrderXmlParser {
 				default -> throw new EaiException(ErrorCode.UNKNOWN_XML_TAG, element.getTagName());
 			}
 		}
+		logHeadersWithoutItem(headers, items);
 		return items.stream().map(item -> toOrderLine(item, headers)).toList();
+	}
+
+	/** ITEM이 없는 HEADER는 결과에 포함되지 않으므로 여기서 기록한다. */
+	private void logHeadersWithoutItem(Map<String, Header> headers, List<Element> items) {
+		Set<String> itemUserIds = items.stream().map(item -> text(item, "USER_ID")).collect(Collectors.toSet());
+		headers.keySet().stream()
+				.filter(userId -> !itemUserIds.contains(userId))
+				.forEach(userId -> log.warn("상품 정보가 없는 고객 : USER_ID={}", userId));
 	}
 
 	private void addHeader(Map<String, Header> headers, Element element) {

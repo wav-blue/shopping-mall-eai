@@ -51,7 +51,9 @@ public class OrderService {
 		boolean complete = Stream.of(line.userId(), line.name(), line.address(), line.itemId(), line.itemName(),
 				line.price()).allMatch(Objects::nonNull);
 		if (!complete) {
-			log.warn("값이 누락되어 저장하지 않은 주문: USER_ID={}, ITEM_ID={}", line.userId(), line.itemId());
+			// 이름과 주소가 모두 없으면 USER_ID가 같은 HEADER가 없는 것으로 본다.
+			String reason = line.name() == null && line.address() == null ? "고객 정보가 없는 상품" : "값이 누락된 상품";
+			log.warn("{} : USER_ID={}, ITEM_ID={}", reason, line.userId(), line.itemId());
 		}
 		return complete;
 	}
