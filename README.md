@@ -40,6 +40,21 @@
 - Oracle Database
 - Gradle
 
+## 실행 설정
+
+### 로그
+
+로그는 콘솔과 함께 실행 위치의 `logs` 폴더에 저장됩니다.
+
+| 파일 | 내용 |
+| --- | --- |
+| `shopping-mall-eai.log` | 전체 로그 |
+| `shopping-mall-eai-error.log` | WARN, ERROR 로그만 저장 (전체 로그에도 함께 저장) |
+
+- 날짜가 바뀌거나 10MB를 넘으면 파일을 나누고, 이전 파일은 `.gz`로 압축합니다.
+- 이전 파일은 종류별로 30일간, 합계 1GB까지 보관하고 오래된 것부터 삭제합니다.
+- 분할과 보관 기준은 `application.yaml`의 `logging`에서, WARN 이상 로그의 파일명과 레벨은 `logback-spring.xml`에서 바꿀 수 있습니다.
+
 ## 프로젝트 규칙
 
 ### 주문 상태 종류

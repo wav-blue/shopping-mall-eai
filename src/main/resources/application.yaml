@@ -10,6 +10,18 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+logging:
+  file:
+    # 실행 위치 기준 경로. 콘솔 출력도 그대로 유지된다.
+    name: logs/shopping-mall-eai.log
+  logback:
+    rollingpolicy:
+      # 날짜가 바뀌거나 max-file-size를 넘으면 새 파일로 나누고, 이전 파일은 gz로 압축한다.
+      max-file-size: 10MB
+      # 보관 일수
+      max-history: 30
+      total-size-cap: 1GB
+
 eai:
   # .env 또는 환경 변수로 지정한다. 값이 없으면 기동에 실패한다.
   applicant-key: ${APPLICANT_KEY:}
