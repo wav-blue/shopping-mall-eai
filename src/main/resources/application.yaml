@@ -12,3 +12,6 @@ spring:
 eai:
   # .env 또는 환경 변수로 지정한다. 값이 없으면 기동에 실패한다.
   applicant-key: ${APPLICANT_KEY:}
+  shipment:
+    # 운송 등록 배치 주기(초 분 시 일 월 요일). 예: 10초마다 "*/10 * * * * *", 1분마다 "0 * * * * *"
+    batch-cron: "*/30 * * * * *"
