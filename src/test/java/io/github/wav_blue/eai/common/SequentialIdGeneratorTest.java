@@ -1,4 +1,4 @@
-package io.github.wav_blue.eai.order;
+package io.github.wav_blue.eai.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -6,9 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.wav_blue.eai.exception.EaiException;
 import org.junit.jupiter.api.Test;
 
-class OrderIdGeneratorTest {
+class SequentialIdGeneratorTest {
 
-	private final OrderIdGenerator generator = new OrderIdGenerator();
+	private final SequentialIdGenerator generator = new SequentialIdGenerator();
 
 	@Test
 	void 마지막_ID_다음부터_발급한다() {

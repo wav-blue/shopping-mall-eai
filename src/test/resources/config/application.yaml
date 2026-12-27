@@ -8,3 +8,6 @@ spring:
 
 eai:
   applicant-key: TEST_KEY
+  shipment:
+    # 테스트 중에 배치가 실행되어 DB에 접속하지 않도록 1년에 한 번으로 둔다.
+    batch-cron: "0 0 0 1 1 *"

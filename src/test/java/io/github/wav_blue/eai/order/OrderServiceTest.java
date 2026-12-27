@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 
 import io.github.wav_blue.eai.EaiProperties;
+import io.github.wav_blue.eai.common.SequentialIdGenerator;
 import io.github.wav_blue.eai.entity.Order;
 import io.github.wav_blue.eai.entity.OrderStatus;
 import io.github.wav_blue.eai.exception.EaiException;
@@ -24,7 +25,7 @@ class OrderServiceTest {
 	private static final OrderLine NO_HEADER = new OrderLine("U2", null, null, "I2", "양말", "200");
 
 	private final OrderRepository repository = mock();
-	private final OrderService service = new OrderService(new OrderIdGenerator(), repository,
+	private final OrderService service = new OrderService(new SequentialIdGenerator(), repository,
 			new EaiProperties("KEY"));
 
 	@Test

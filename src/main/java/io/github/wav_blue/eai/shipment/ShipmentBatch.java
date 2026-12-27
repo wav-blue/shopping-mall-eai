@@ -1,19 +1,82 @@
 package io.github.wav_blue.eai.shipment;
 
+import java.util.List;
+
+import io.github.wav_blue.eai.EaiProperties;
+import io.github.wav_blue.eai.common.SequentialIdGenerator;
+import io.github.wav_blue.eai.entity.Order;
+import io.github.wav_blue.eai.entity.OrderStatus;
+import io.github.wav_blue.eai.order.OrderRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.RecoverableDataAccessException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 /**
  * 운송 등록 배치. 주기는 application.yaml의 eai.shipment.batch-cron으로 정한다.
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class ShipmentBatch {
 
+	private final OrderRepository orderRepository;
+	private final ShipmentRepository shipmentRepository;
+	private final ShipmentService shipmentService;
+	private final SequentialIdGenerator idGenerator;
+	private final EaiProperties properties;
+
+	/** 저장 완료된 주문을 한 건씩 운송으로 등록한다. 데이터가 잘못된 주문을 제외하고, 등록하지 못한 주문은 다음 주기에 다시 시도한다. */
 	@Scheduled(cron = "${eai.shipment.batch-cron}")
 	public void run() {
-		log.info("운송 등록 배치 실행");
-		// TODO: ORDER_SAVED 주문을 조회해 SHIPMENT_TB에 일괄 추가한다.
+		try {
+			registerAll(orderRepository.findByStatus(properties.applicantKey(), OrderStatus.ORDER_SAVED));
+		}
+		catch (CannotCreateTransactionException | DataAccessResourceFailureException
+				| RecoverableDataAccessException e) {
+			log.error("DB 연결 실패로 운송 등록을 중단합니다. 남은 주문은 다음 주기에 다시 시도합니다.", e);
+		}
+	}
+
+	private void registerAll(List<Order> orders) {
+		if (orders.isEmpty()) {
+			return;
+		}
+		List<String> ids = idGenerator.nextIds(shipmentRepository.findLastShipmentId(properties.applicantKey()),
+				orders.size());
+		int registered = 0;
+		for (int i = 0; i < orders.size(); i++) {
+			if (register(orders.get(i), ids.get(i))) {
+				registered++;
+			}
+		}
+		log.info("운송 {}건 등록, {}건 제외", registered, orders.size() - registered);
+	}
+
+	private boolean register(Order order, String shipmentId) {
+		try {
+			return shipmentService.register(order, shipmentId);
+		}
+		catch (CannotCreateTransactionException | DataAccessResourceFailureException
+				| RecoverableDataAccessException e) {
+			throw e;
+		}
+		catch (DuplicateKeyException e) {
+			// 주문 데이터의 문제가 아니므로 상태를 유지해 다음 주기에 새 ID로 다시 시도한다.
+			log.warn("SHIPMENT_ID 중복: ORDER_ID={}, SHIPMENT_ID={}", order.orderId(), shipmentId);
+		}
+		catch (DataIntegrityViolationException e) {
+			log.warn("운송 데이터가 유효하지 않은 주문: ORDER_ID={}", order.orderId(), e);
+			shipmentService.markInvalid(order);
+		}
+		catch (RuntimeException e) {
+			log.error("운송 등록 실패: ORDER_ID={}", order.orderId(), e);
+		}
+		return false;
 	}
 }

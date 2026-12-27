@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 import io.github.wav_blue.eai.EaiProperties;
+import io.github.wav_blue.eai.common.SequentialIdGenerator;
 import io.github.wav_blue.eai.entity.Order;
 import io.github.wav_blue.eai.entity.OrderStatus;
 import io.github.wav_blue.eai.exception.EaiException;
@@ -21,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class OrderService {
 
-	private final OrderIdGenerator idGenerator;
+	private final SequentialIdGenerator idGenerator;
 	private final OrderRepository repository;
 	private final EaiProperties properties;
 

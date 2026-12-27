@@ -3,6 +3,7 @@ package io.github.wav_blue.eai.order;
 import java.util.List;
 
 import io.github.wav_blue.eai.entity.Order;
+import io.github.wav_blue.eai.entity.OrderStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -29,6 +30,33 @@ public class OrderRepository {
 				       (ORDER_ID, APPLICANT_KEY, USER_ID, ITEM_ID, NAME, ADDRESS, ITEM_NAME, PRICE, STATUS)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 				""", orders.stream().map(this::toRow).toList());
+	}
+
+	public List<Order> findByStatus(String applicantKey, OrderStatus status) {
+		return jdbcTemplate.query("""
+				SELECT ORDER_ID, APPLICANT_KEY, USER_ID, ITEM_ID, NAME, ADDRESS, ITEM_NAME, PRICE, STATUS
+				  FROM ORDER_TB
+				 WHERE APPLICANT_KEY = ?
+				   AND STATUS = ?
+				 ORDER BY ORDER_ID
+				""", (rs, rowNum) -> new Order(rs.getString("ORDER_ID"), rs.getString("APPLICANT_KEY"),
+				rs.getString("USER_ID"), rs.getString("ITEM_ID"), rs.getString("NAME"), rs.getString("ADDRESS"),
+				rs.getString("ITEM_NAME"), rs.getString("PRICE"), OrderStatus.valueOf(rs.getString("STATUS"))),
+				applicantKey, status.name());
+	}
+
+	/**
+	 * 현재 상태가 from인 주문만 to로 바꾼다.
+	 * @return 변경한 건수. 이미 다른 상태로 바뀌었으면 0
+	 */
+	public int updateStatus(String orderId, String applicantKey, OrderStatus from, OrderStatus to) {
+		return jdbcTemplate.update("""
+				UPDATE ORDER_TB
+				   SET STATUS = ?
+				 WHERE ORDER_ID = ?
+				   AND APPLICANT_KEY = ?
+				   AND STATUS = ?
+				""", to.name(), orderId, applicantKey, from.name());
 	}
 
 	private Object[] toRow(Order order) {
