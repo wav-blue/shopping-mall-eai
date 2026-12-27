@@ -20,10 +20,11 @@ class ShoppingMallEaiApplicationTests {
 	}
 
 	@Test
-	void 운송_등록_배치가_설정한_주기로_등록된다(@Value("${eai.shipment.batch-cron}") String batchCron) {
-		assertThat(scheduledTaskHolder.getScheduledTasks()).singleElement()
-				.satisfies(scheduled -> assertThat(scheduled.getTask()).isInstanceOfSatisfying(CronTask.class,
-						task -> assertThat(task.getExpression()).isEqualTo(batchCron)));
+	void 배치가_설정한_주기로_등록된다(@Value("${eai.shipment.batch-cron}") String shipmentCron,
+			@Value("${eai.ftp.batch-cron}") String ftpCron) {
+		assertThat(scheduledTaskHolder.getScheduledTasks())
+				.extracting(scheduled -> ((CronTask) scheduled.getTask()).getExpression())
+				.containsExactlyInAnyOrder(shipmentCron, ftpCron);
 	}
 
 }

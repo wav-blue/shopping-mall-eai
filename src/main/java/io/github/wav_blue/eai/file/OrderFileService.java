@@ -7,13 +7,17 @@ import java.util.List;
 
 import io.github.wav_blue.eai.EaiProperties;
 import io.github.wav_blue.eai.entity.Order;
+import io.github.wav_blue.eai.exception.EaiException;
+import io.github.wav_blue.eai.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * 주문을 CSV 파일로 내보낸다.
- * - 저장된 파일은 회계팀에서 사용한다.
+ * 주문을 CSV 파일로 만들어 전송 대기 폴더에 넣는다. 전송은 {@link FtpSendBatch}가 한다.
+ * - 전송된 파일은 회계팀에서 사용한다.
  */
 @Slf4j
 @Service
@@ -23,17 +27,40 @@ public class OrderFileService {
 	private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmssSSS");
 
 	private final OrderCsvWriter csvWriter;
-	private final FileSender fileSender;
+	private final PendingFileStore pendingFileStore;
 	private final EaiProperties properties;
 
-	/** 저장된 주문을 CSV 파일 하나로 내보낸다. 실패해도 주문과 운송 등록에 영향을 주지 않도록 로그만 남긴다. */
-	public void send(List<Order> orders) {
+	/**
+	 * 주문을 저장하는 트랜잭션 안에서 호출한다. 커밋되면 전송 대상이 되고, 롤백되면 파일을 지운다.
+	 * @throws EaiException 파일을 만들지 못한 경우. 회계 데이터가 누락되지 않도록 주문 저장도 롤백한다.
+	 */
+	public void prepare(List<Order> orders) {
 		String fileName = "%s_%s.csv".formatted(properties.applicantName(), LocalDateTime.now().format(TIMESTAMP));
 		try {
-			fileSender.send(fileName, csvWriter.write(orders));
+			pendingFileStore.write(fileName, csvWriter.write(orders));
+		}
+		catch (IOException e) {
+			throw new EaiException(ErrorCode.FILE_SAVE_FAILED, e);
+		}
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCompletion(int status) {
+				complete(fileName, status);
+			}
+		});
+	}
+
+	/** 트랜잭션이 이미 끝났으므로 실패해도 예외를 던지지 않고 로그만 남긴다. */
+	private void complete(String fileName, int status) {
+		try {
+			switch (status) {
+				case TransactionSynchronization.STATUS_COMMITTED -> pendingFileStore.confirm(fileName);
+				case TransactionSynchronization.STATUS_ROLLED_BACK -> pendingFileStore.discard(fileName);
+				default -> log.error("주문 저장 여부를 알 수 없어 CSV를 전송하지 않습니다: {}.tmp", fileName);
+			}
 		}
 		catch (IOException | RuntimeException e) {
-			log.error("CSV 전송 실패: {}, 주문 {}건", fileName, orders.size(), e);
+			log.error("CSV 대기 파일 처리 실패: {}.tmp, 트랜잭션 상태={}", fileName, status, e);
 		}
 	}
 }

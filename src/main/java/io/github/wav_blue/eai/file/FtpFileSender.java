@@ -1,9 +1,11 @@
 package io.github.wav_blue.eai.file;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Arrays;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,7 +22,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class FtpFileSender implements FileSender {
 
-	/** 서버가 응답하지 않을 때 주문 업로드 API가 계속 기다리지 않도록 제한한다. */
+	/** 서버가 응답하지 않을 때 전송 배치가 계속 기다리지 않도록 제한한다. */
 	private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
 	private final FtpProperties properties;
@@ -56,9 +58,22 @@ public class FtpFileSender implements FileSender {
 		check(client.changeWorkingDirectory(properties.path()), client, "폴더 이동(" + properties.path() + ")");
 		// FTP는 이름이 같은 파일을 덮어쓰므로 먼저 확인한다. 파일이 없으면 null이다.
 		if (client.getSize(fileName) != null) {
-			throw new IOException("이름이 같은 파일이 이미 있음: " + fileName);
+			// 업로드는 됐지만 응답을 받지 못해 다시 보내는 경우에는 내용이 같다.
+			if (!Arrays.equals(download(client, fileName), content)) {
+				throw new IOException("이름이 같은 파일이 이미 있음: " + fileName);
+			}
+			return;
 		}
-		check(client.storeFile(fileName, new ByteArrayInputStream(content)), client, "업로드");
+		// 전송 중인 파일을 회계팀이 읽거나, 전송하다 끊긴 파일이 재시도를 막지 않도록 다 보낸 뒤 이름을 바꾼다.
+		String tempName = fileName + ".tmp";
+		check(client.storeFile(tempName, new ByteArrayInputStream(content)), client, "업로드");
+		check(client.rename(tempName, fileName), client, "파일명 변경");
+	}
+
+	private byte[] download(FTPClient client, String fileName) throws IOException {
+		ByteArrayOutputStream content = new ByteArrayOutputStream();
+		check(client.retrieveFile(fileName, content), client, "기존 파일 확인");
+		return content.toByteArray();
 	}
 
 	/** FTPClient는 서버가 요청을 거부해도 예외를 던지지 않으므로 결과를 직접 확인한다. */

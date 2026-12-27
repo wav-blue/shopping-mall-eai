@@ -16,6 +16,7 @@ import io.github.wav_blue.eai.entity.Order;
 import io.github.wav_blue.eai.entity.OrderStatus;
 import io.github.wav_blue.eai.exception.EaiException;
 import io.github.wav_blue.eai.exception.ErrorCode;
+import io.github.wav_blue.eai.file.OrderFileService;
 import io.github.wav_blue.eai.order.parser.OrderLine;
 import org.junit.jupiter.api.Test;
 
@@ -25,8 +26,9 @@ class OrderServiceTest {
 	private static final OrderLine NO_HEADER = new OrderLine("U2", null, null, "I2", "양말", "200");
 
 	private final OrderRepository repository = mock();
+	private final OrderFileService orderFileService = mock();
 	private final OrderService service = new OrderService(new SequentialIdGenerator(), repository,
-			new EaiProperties("KEY", "NAME"));
+			orderFileService, new EaiProperties("KEY", "NAME"));
 
 	@Test
 	void 값이_모두_있는_주문만_ID를_발급해_저장한다() {
@@ -37,6 +39,7 @@ class OrderServiceTest {
 		assertThat(saved).containsExactly(
 				new Order("A011", "KEY", "U1", "I1", "홍길동", "서울", "우산", "100", OrderStatus.ORDER_SAVED));
 		verify(repository).saveAll(saved);
+		verify(orderFileService).prepare(saved);
 	}
 
 	@Test

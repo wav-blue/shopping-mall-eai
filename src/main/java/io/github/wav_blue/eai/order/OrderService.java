@@ -11,6 +11,7 @@ import io.github.wav_blue.eai.entity.Order;
 import io.github.wav_blue.eai.entity.OrderStatus;
 import io.github.wav_blue.eai.exception.EaiException;
 import io.github.wav_blue.eai.exception.ErrorCode;
+import io.github.wav_blue.eai.file.OrderFileService;
 import io.github.wav_blue.eai.order.parser.OrderLine;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,10 +25,11 @@ public class OrderService {
 
 	private final SequentialIdGenerator idGenerator;
 	private final OrderRepository repository;
+	private final OrderFileService orderFileService;
 	private final EaiProperties properties;
 
 	/**
-	 * 값이 모두 있는 주문만 저장한다. 저장 중 오류가 나면 전부 롤백한다.
+	 * 값이 모두 있는 주문만 저장하고, 회계팀에 보낼 CSV를 준비한다. 도중에 오류가 나면 전부 롤백한다.
 	 * @return 저장한 주문
 	 */
 	@Transactional
@@ -43,6 +45,7 @@ public class OrderService {
 			orders.add(toOrder(ids.get(i), valid.get(i)));
 		}
 		repository.saveAll(orders);
+		orderFileService.prepare(orders);
 		log.info("주문 {}건 저장, {}건 제외", orders.size(), lines.size() - orders.size());
 		return orders;
 	}
