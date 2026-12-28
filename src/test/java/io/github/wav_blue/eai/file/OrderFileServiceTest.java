@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -37,6 +38,7 @@ class OrderFileServiceTest {
 	private Path folder;
 
 	private final Connection connection = mock();
+	private final PendingFileSender sender = mock();
 	private final OrderCsvWriter csvWriter = new OrderCsvWriter();
 	private PendingFileStore store;
 	private OrderFileService service;
@@ -48,19 +50,21 @@ class OrderFileServiceTest {
 		when(dataSource.getConnection()).thenReturn(connection);
 		transaction = new TransactionTemplate(new JdbcTransactionManager(dataSource));
 		store = new PendingFileStore(new FtpProperties("host", 21, "user", "password", "path", folder.toString()));
-		service = new OrderFileService(csvWriter, store, new EaiProperties("KEY", "NAME"));
+		service = new OrderFileService(csvWriter, store, sender, new EaiProperties("KEY", "NAME"));
 	}
 
 	@Test
-	void 커밋된_뒤에만_전송_대상이_된다() throws IOException {
+	void 커밋된_뒤에만_전송한다() throws IOException {
 		transaction.executeWithoutResult(status -> {
 			service.prepare(ORDERS);
 			assertThat(pendingFiles()).isEmpty();
+			verifyNoInteractions(sender);
 		});
 
 		assertThat(pendingFiles()).singleElement().satisfies(fileName -> {
 			assertThat(fileName).matches("NAME_\\d{8}_\\d{9}\\.csv");
 			assertThat(folder.resolve(fileName)).hasBinaryContent(csvWriter.write(ORDERS));
+			verify(sender).sendAsync(fileName);
 		});
 		assertThat(fileCount()).isEqualTo(1);
 	}
@@ -73,6 +77,7 @@ class OrderFileServiceTest {
 		});
 
 		assertThat(folder).isEmptyDirectory();
+		verifyNoInteractions(sender);
 	}
 
 	@Test
@@ -83,6 +88,7 @@ class OrderFileServiceTest {
 				.isInstanceOf(RuntimeException.class);
 
 		assertThat(pendingFiles()).isEmpty();
+		verifyNoInteractions(sender);
 		assertThat(fileCount()).isEqualTo(1);
 	}
 
@@ -90,7 +96,8 @@ class OrderFileServiceTest {
 	void 파일을_저장하지_못하면_주문도_롤백한다() throws Exception {
 		PendingFileStore failing = mock();
 		doThrow(new IOException("디스크 부족")).when(failing).write(any(), any());
-		OrderFileService failingService = new OrderFileService(csvWriter, failing, new EaiProperties("KEY", "NAME"));
+		OrderFileService failingService = new OrderFileService(csvWriter, failing, sender,
+				new EaiProperties("KEY", "NAME"));
 
 		assertThatThrownBy(() -> transaction.executeWithoutResult(status -> failingService.prepare(ORDERS)))
 				.isInstanceOfSatisfying(EaiException.class,

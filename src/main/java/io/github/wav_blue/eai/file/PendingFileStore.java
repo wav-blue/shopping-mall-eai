@@ -68,6 +68,10 @@ public class PendingFileStore {
 		return list(".csv");
 	}
 
+	public boolean exists(String fileName) {
+		return Files.exists(folder.resolve(fileName));
+	}
+
 	public byte[] read(String fileName) throws IOException {
 		return Files.readAllBytes(folder.resolve(fileName));
 	}

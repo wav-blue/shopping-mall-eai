@@ -1,19 +1,38 @@
 package io.github.wav_blue.eai;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+
+import io.github.wav_blue.eai.file.FileSender;
+import io.github.wav_blue.eai.file.PendingFileSender;
+import io.github.wav_blue.eai.file.PendingFileStore;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.scheduling.config.CronTask;
 import org.springframework.scheduling.config.ScheduledTaskHolder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest
 class ShoppingMallEaiApplicationTests {
 
 	@Autowired
 	private ScheduledTaskHolder scheduledTaskHolder;
+
+	@Autowired
+	private PendingFileStore pendingFileStore;
+
+	@Autowired
+	private PendingFileSender pendingFileSender;
+
+	@MockitoBean
+	private FileSender fileSender;
 
 	@Test
 	void contextLoads() {
@@ -25,6 +44,20 @@ class ShoppingMallEaiApplicationTests {
 		assertThat(scheduledTaskHolder.getScheduledTasks())
 				.extracting(scheduled -> ((CronTask) scheduled.getTask()).getExpression())
 				.containsExactlyInAnyOrder(shipmentCron, ftpCron);
+	}
+
+	@Test
+	void CSV를_다른_스레드에서_전송한다() throws Exception {
+		String fileName = "async_%d.csv".formatted(System.nanoTime());
+		CompletableFuture<Thread> sendingThread = new CompletableFuture<>();
+		doAnswer(invocation -> sendingThread.complete(Thread.currentThread()))
+				.when(fileSender).send(eq(fileName), any());
+		pendingFileStore.write(fileName, "내용".getBytes());
+		pendingFileStore.confirm(fileName);
+
+		pendingFileSender.sendAsync(fileName);
+
+		assertThat(sendingThread.get(10, TimeUnit.SECONDS)).isNotSameAs(Thread.currentThread());
 	}
 
 }

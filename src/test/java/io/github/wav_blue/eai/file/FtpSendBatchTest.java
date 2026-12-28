@@ -28,7 +28,7 @@ class FtpSendBatchTest {
 	@BeforeEach
 	void setUp() {
 		store = new PendingFileStore(new FtpProperties("host", 21, "user", "password", "path", folder.toString()));
-		batch = new FtpSendBatch(store, fileSender);
+		batch = new FtpSendBatch(store, new PendingFileSender(store, fileSender));
 	}
 
 	@Test

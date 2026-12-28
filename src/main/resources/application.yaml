@@ -38,9 +38,9 @@ eai:
     password: ${FTP_PASSWORD:}
     # CSV를 업로드할 폴더
     path: ${FTP_PATH:}
-    # 전송할 CSV를 보관하는 로컬 폴더(실행 위치 기준). 전송에 성공하면 지운다.
+    # CSV를 전송할 때까지 보관하는 로컬 폴더(실행 위치 기준). 전송에 성공하면 지우므로 실패한 파일만 남는다.
     pending-dir: data/ftp-pending
-    # CSV 전송 배치 주기. 형식은 아래 shipment.batch-cron과 같다.
+    # 전송하지 못한 CSV를 다시 보내는 배치 주기. 형식은 아래 shipment.batch-cron과 같다.
     batch-cron: "*/30 * * * * *"
   shipment:
     # 운송 등록 배치 주기(초 분 시 일 월 요일). 예: 10초마다 "*/10 * * * * *", 1분마다 "0 * * * * *"
