@@ -6,7 +6,7 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 import io.github.wav_blue.eai.EaiProperties;
-import io.github.wav_blue.eai.common.SequentialIdGenerator;
+import io.github.wav_blue.eai.common.IdGenerator;
 import io.github.wav_blue.eai.entity.Order;
 import io.github.wav_blue.eai.entity.OrderStatus;
 import io.github.wav_blue.eai.exception.EaiException;
@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class OrderService {
 
-	private final SequentialIdGenerator idGenerator;
+	private final IdGenerator idGenerator;
 	private final OrderRepository repository;
 	private final OrderFileService orderFileService;
 	private final EaiProperties properties;
@@ -39,7 +39,8 @@ public class OrderService {
 			throw new EaiException(ErrorCode.NO_VALID_ORDER);
 		}
 
-		List<String> ids = idGenerator.nextIds(repository.findLastOrderId(properties.applicantKey()), valid.size());
+		List<String> ids = idGenerator.nextIds("ORDER_ID",
+				repository.findLastOrderId(properties.applicantKey()), valid.size());
 		List<Order> orders = new ArrayList<>();
 		for (int i = 0; i < valid.size(); i++) {
 			orders.add(toOrder(ids.get(i), valid.get(i)));

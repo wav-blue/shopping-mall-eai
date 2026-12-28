@@ -3,7 +3,7 @@ package io.github.wav_blue.eai.shipment;
 import java.util.List;
 
 import io.github.wav_blue.eai.EaiProperties;
-import io.github.wav_blue.eai.common.SequentialIdGenerator;
+import io.github.wav_blue.eai.common.IdGenerator;
 import io.github.wav_blue.eai.entity.Order;
 import io.github.wav_blue.eai.entity.OrderStatus;
 import io.github.wav_blue.eai.order.OrderRepository;
@@ -28,7 +28,7 @@ public class ShipmentBatch {
 	private final OrderRepository orderRepository;
 	private final ShipmentRepository shipmentRepository;
 	private final ShipmentService shipmentService;
-	private final SequentialIdGenerator idGenerator;
+	private final IdGenerator idGenerator;
 	private final EaiProperties properties;
 
 	/** 저장 완료된 주문을 한 건씩 운송으로 등록한다. 데이터가 잘못된 주문을 제외하고, 등록하지 못한 주문은 다음 주기에 다시 시도한다. */
@@ -47,8 +47,8 @@ public class ShipmentBatch {
 		if (orders.isEmpty()) {
 			return;
 		}
-		List<String> ids = idGenerator.nextIds(shipmentRepository.findLastShipmentId(properties.applicantKey()),
-				orders.size());
+		List<String> ids = idGenerator.nextIds("SHIPMENT_ID",
+				shipmentRepository.findLastShipmentId(properties.applicantKey()), orders.size());
 		int registered = 0;
 		for (int i = 0; i < orders.size(); i++) {
 			if (register(orders.get(i), ids.get(i))) {
