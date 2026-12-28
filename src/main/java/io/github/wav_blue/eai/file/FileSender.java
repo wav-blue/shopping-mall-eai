@@ -7,6 +7,6 @@ import java.io.IOException;
  */
 public interface FileSender {
 
-	/** 폴더가 없으면 만들지 않는다. 이름이 같은 파일은 덮어쓰지 않으며, 내용이 같으면 이미 보낸 것으로 보고 다르면 실패한다. */
+	/** 폴더가 없으면 만들지 않는다. 이름이 같은 파일은 덮어쓰지 않으며, 크기가 같으면 이미 보낸 것으로 보고 다르면 실패한다. */
 	void send(String fileName, byte[] content) throws IOException;
 }
