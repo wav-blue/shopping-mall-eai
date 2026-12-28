@@ -17,6 +17,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.CannotCreateTransactionException;
@@ -62,7 +63,8 @@ class OrderControllerTest {
 	@Test
 	void DB_오류를_에러_코드로_응답한다() throws Exception {
 		byte[] sample = new ClassPathResource("xml_data.xml").getContentAsByteArray();
-		doThrow(new CannotCreateTransactionException("연결"), new DataIntegrityViolationException("제약"))
+		doThrow(new CannotCreateTransactionException("연결"), new DataIntegrityViolationException("제약"),
+				new DuplicateKeyException("중복"))
 				.when(orderService).save(any());
 
 		mockMvc.perform(multipart("/order/upload").file("file", sample))
@@ -71,5 +73,8 @@ class OrderControllerTest {
 		mockMvc.perform(multipart("/order/upload").file("file", sample))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("DB_CONSTRAINT_VIOLATION"));
+		mockMvc.perform(multipart("/order/upload").file("file", sample))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("ORDER_ID_CONFLICT"));
 	}
 }

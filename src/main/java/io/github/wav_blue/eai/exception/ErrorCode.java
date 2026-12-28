@@ -19,6 +19,8 @@ public enum ErrorCode {
 	NO_VALID_ORDER(HttpStatus.BAD_REQUEST, "저장할 수 있는 주문이 없습니다."),
 	DB_CONSTRAINT_VIOLATION(HttpStatus.BAD_REQUEST, "DB 제약 조건에 맞지 않는 데이터가 있습니다."),
 
+	ORDER_ID_CONFLICT(HttpStatus.CONFLICT, "일시적인 문제로 주문을 저장하지 못했습니다. 다시 시도해 주세요."),
+
 	FILE_SAVE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "파일을 저장할 수 없습니다."),
 	SEQUENTIAL_ID_EXHAUSTED(HttpStatus.INTERNAL_SERVER_ERROR, "사용할 수 있는 ID가 부족합니다."),
 	DB_CONNECTION_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "DB에 연결할 수 없습니다.");
