@@ -31,15 +31,16 @@ public class ShipmentBatch {
 	private final IdGenerator idGenerator;
 	private final EaiProperties properties;
 
-	/** 저장 완료된 주문을 한 건씩 운송으로 등록한다. 데이터가 잘못된 주문을 제외하고, 등록하지 못한 주문은 다음 주기에 다시 시도한다. */
+	/** 저장 완료된 주문과 운송 DB 연결에 실패했던 주문을 한 건씩 운송으로 등록한다. 데이터가 잘못된 주문을 제외하고, 등록하지 못한 주문은 다음 주기에 다시 시도한다. */
 	@Scheduled(cron = "${eai.shipment.batch-cron}")
 	public void run() {
 		try {
-			registerAll(orderRepository.findByStatus(properties.applicantKey(), OrderStatus.ORDER_SAVED));
+			registerAll(orderRepository.findByStatus(properties.applicantKey(), OrderStatus.ORDER_SAVED,
+					OrderStatus.SHIPMENT_CONNECTION_FAILED));
 		}
 		catch (CannotCreateTransactionException | DataAccessResourceFailureException
 				| RecoverableDataAccessException e) {
-			log.error("DB 연결 실패로 운송 등록을 중단합니다. 남은 주문은 다음 주기에 다시 시도합니다.", e);
+			log.error("주문 DB 연결 실패로 운송 등록을 중단합니다. 남은 주문은 다음 주기에 다시 시도합니다.", e);
 		}
 	}
 
@@ -47,22 +48,31 @@ public class ShipmentBatch {
 		if (orders.isEmpty()) {
 			return;
 		}
-		List<String> ids = idGenerator.nextIds("SHIPMENT_ID",
-				shipmentRepository.findLastShipmentId(properties.applicantKey()), orders.size());
+		int processed = 0;
 		int registered = 0;
-		for (int i = 0; i < orders.size(); i++) {
-			if (register(orders.get(i), ids.get(i))) {
-				registered++;
+		try {
+			List<String> ids = idGenerator.nextIds("SHIPMENT_ID",
+					shipmentRepository.findLastShipmentId(properties.applicantKey()), orders.size());
+			for (; processed < orders.size(); processed++) {
+				if (register(orders.get(processed), ids.get(processed))) {
+					registered++;
+				}
 			}
 		}
-		log.info("운송 {}건 등록, {}건 제외", registered, orders.size() - registered);
+		catch (ShipmentConnectionException e) {
+			List<Order> remaining = orders.subList(processed, orders.size());
+			log.error("운송 DB 연결 실패로 운송 등록을 중단합니다. 남은 주문 {}건은 다음 주기에 다시 시도합니다.",
+					remaining.size(), e);
+			shipmentService.markConnectionFailed(remaining);
+		}
+		log.info("운송 {}건 등록, {}건 제외", registered, processed - registered);
 	}
 
 	private boolean register(Order order, String shipmentId) {
 		try {
 			return shipmentService.register(order, shipmentId);
 		}
-		catch (CannotCreateTransactionException | DataAccessResourceFailureException
+		catch (ShipmentConnectionException | CannotCreateTransactionException | DataAccessResourceFailureException
 				| RecoverableDataAccessException e) {
 			throw e;
 		}

@@ -5,7 +5,7 @@ spring:
     # .properties는 기본적으로 ISO-8859-1로 읽으므로 한글이 깨지지 않도록 인코딩을 지정한다.
     import: optional:file:.env[.properties][encoding=utf-8]
   datasource:
-    # .env 또는 환경 변수로 지정한다.
+    # 주문 DB(ORDER_TB). .env 또는 환경 변수로 지정한다.
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
@@ -43,5 +43,10 @@ eai:
     # 전송하지 못한 CSV를 다시 보내는 배치 주기. 형식은 아래 shipment.batch-cron과 같다.
     batch-cron: "*/30 * * * * *"
   shipment:
+    datasource:
+      # 운송 DB(SHIPMENT_TB). 주문 DB와 같은 DB여도 따로 지정한다.
+      url: ${SHIPMENT_DB_URL}
+      username: ${SHIPMENT_DB_USERNAME}
+      password: ${SHIPMENT_DB_PASSWORD}
     # 운송 등록 배치 주기(초 분 시 일 월 요일). 예: 10초마다 "*/10 * * * * *", 1분마다 "0 * * * * *"
     batch-cron: "*/30 * * * * *"

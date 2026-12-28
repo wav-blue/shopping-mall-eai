@@ -8,13 +8,17 @@ import static org.mockito.Mockito.doAnswer;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
+import com.zaxxer.hikari.HikariDataSource;
 import io.github.wav_blue.eai.file.FileSender;
 import io.github.wav_blue.eai.file.PendingFileSender;
 import io.github.wav_blue.eai.file.PendingFileStore;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.scheduling.config.CronTask;
 import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -44,6 +48,15 @@ class ShoppingMallEaiApplicationTests {
 		assertThat(scheduledTaskHolder.getScheduledTasks())
 				.extracting(scheduled -> ((CronTask) scheduled.getTask()).getExpression())
 				.containsExactlyInAnyOrder(shipmentCron, ftpCron);
+	}
+
+	@Test
+	void 주문과_운송이_서로_다른_DB를_사용한다(@Autowired JdbcTemplate orderJdbcTemplate,
+			@Autowired @Qualifier("shipment") JdbcTemplate shipmentJdbcTemplate,
+			@Autowired JdbcTransactionManager transactionManager) {
+		assertThat(((HikariDataSource) orderJdbcTemplate.getDataSource()).getJdbcUrl()).endsWith("/TEST");
+		assertThat(((HikariDataSource) shipmentJdbcTemplate.getDataSource()).getJdbcUrl()).endsWith("/TEST_SHIPMENT");
+		assertThat(transactionManager.getDataSource()).isSameAs(orderJdbcTemplate.getDataSource());
 	}
 
 	@Test

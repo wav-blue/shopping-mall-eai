@@ -1,5 +1,7 @@
 package io.github.wav_blue.eai.order;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import io.github.wav_blue.eai.entity.Order;
@@ -32,17 +34,23 @@ public class OrderRepository {
 				""", orders.stream().map(this::toRow).toList());
 	}
 
-	public List<Order> findByStatus(String applicantKey, OrderStatus status) {
+	/** 상태가 statuses 중 하나인 주문. 상태는 하나 이상 지정해야 한다. */
+	public List<Order> findByStatus(String applicantKey, OrderStatus... statuses) {
+		List<Object> params = new ArrayList<>();
+		params.add(applicantKey);
+		for (OrderStatus status : statuses) {
+			params.add(status.name());
+		}
 		return jdbcTemplate.query("""
 				SELECT ORDER_ID, APPLICANT_KEY, USER_ID, ITEM_ID, NAME, ADDRESS, ITEM_NAME, PRICE, STATUS
 				  FROM ORDER_TB
 				 WHERE APPLICANT_KEY = ?
-				   AND STATUS = ?
+				   AND STATUS IN (%s)
 				 ORDER BY ORDER_ID
-				""", (rs, rowNum) -> new Order(rs.getString("ORDER_ID"), rs.getString("APPLICANT_KEY"),
+				""".formatted(String.join(", ", Collections.nCopies(statuses.length, "?"))), (rs, rowNum) -> new Order(rs.getString("ORDER_ID"), rs.getString("APPLICANT_KEY"),
 				rs.getString("USER_ID"), rs.getString("ITEM_ID"), rs.getString("NAME"), rs.getString("ADDRESS"),
 				rs.getString("ITEM_NAME"), rs.getString("PRICE"), OrderStatus.valueOf(rs.getString("STATUS"))),
-				applicantKey, status.name());
+				params.toArray());
 	}
 
 	/**
