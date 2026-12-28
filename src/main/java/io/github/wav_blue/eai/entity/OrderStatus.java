@@ -11,8 +11,6 @@ import lombok.RequiredArgsConstructor;
 public enum OrderStatus {
 
 	ORDER_SAVED("주문 저장 완료"),
-	ORDER_CONNECTION_FAILED("주문 저장 중 데이터 연결 실패"),
-	ORDER_INVALID_DATA("주문 데이터가 유효하지 않음"),
 
 	SHIPMENT_SAVED("운송 등록 완료"),
 	SHIPMENT_CONNECTION_FAILED("운송 등록 중 데이터 연결 실패"),
