@@ -17,7 +17,7 @@ public class OrderCsvWriter {
 	/** Excel이 UTF-8로 인식하도록 파일 맨 앞에 붙인다. */
 	private static final String BOM = "\uFEFF";
 
-	private static final List<String> COLUMNS = List.of("ORDER_ID", "APPLICANT_KEY", "USER_ID", "ITEM_ID", "NAME",
+	private static final List<String> COLUMNS = List.of("ORDER_ID", "USER_ID", "ITEM_ID", "NAME",
 			"ADDRESS", "ITEM_NAME", "PRICE");
 
 	public byte[] write(List<Order> orders) {
@@ -29,7 +29,7 @@ public class OrderCsvWriter {
 
 	/** 값의 순서는 COLUMNS와 같아야 한다. */
 	private List<String> toRow(Order order) {
-		return List.of(order.orderId(), order.applicantKey(), order.userId(), order.itemId(), order.name(),
+		return List.of(order.orderId(), order.userId(), order.itemId(), order.name(),
 				order.address(), order.itemName(), order.price());
 	}
 
